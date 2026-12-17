@@ -14,6 +14,7 @@ CLI:
   flipperbridge.py -p COM3 launch /ext/apps/Tools/app.fap
   flipperbridge.py -p COM3 close
 """
+
 import argparse
 import re
 import sys
@@ -67,7 +68,8 @@ class FlipperBridge:
         out = self._read_until(PROMPT, deadline).decode("utf-8", "replace")
         lines = out.replace("\r", "").split("\n")
         return "\n".join(
-            l for l in lines
+            l
+            for l in lines
             if l.strip() and l.strip() != command and not l.strip().endswith(">:")
         )
 
@@ -105,7 +107,9 @@ class FlipperBridge:
         self._read_until(PROMPT, 15.0)
         # Verifizieren via md5
         want = _md5(data)
-        got = self.cmd(f'storage md5 "{remote_path}"').strip().split()[-1] if data else ""
+        got = (
+            self.cmd(f'storage md5 "{remote_path}"').strip().split()[-1] if data else ""
+        )
         return want == got
 
     def storage_read(self, path):
@@ -113,7 +117,9 @@ class FlipperBridge:
         Echo und Prompt. Fuer Binaerdateien ungeeignet."""
         self.s.reset_input_buffer()
         self.s.write(f'storage read "{path}"\r'.encode())
-        out = self._read_until(PROMPT, 20.0).decode("utf-8", "replace").replace("\r", "")
+        out = (
+            self._read_until(PROMPT, 20.0).decode("utf-8", "replace").replace("\r", "")
+        )
         body, started = [], False
         for l in out.split("\n"):
             if not started:
@@ -165,6 +171,7 @@ class FlipperBridge:
 
 def _md5(data):
     import hashlib
+
     return hashlib.md5(data).hexdigest()
 
 
@@ -173,12 +180,18 @@ def main():
     p.add_argument("-p", "--port", required=True, help="z.B. COM3 oder /dev/ttyACM0")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("info")
-    s_ls = sub.add_parser("ls"); s_ls.add_argument("path", default="/ext", nargs="?")
-    s_snd = sub.add_parser("send"); s_snd.add_argument("local"); s_snd.add_argument("remote")
-    s_rm = sub.add_parser("rm"); s_rm.add_argument("path")
-    s_l = sub.add_parser("launch"); s_l.add_argument("name_or_path")
+    s_ls = sub.add_parser("ls")
+    s_ls.add_argument("path", default="/ext", nargs="?")
+    s_snd = sub.add_parser("send")
+    s_snd.add_argument("local")
+    s_snd.add_argument("remote")
+    s_rm = sub.add_parser("rm")
+    s_rm.add_argument("path")
+    s_l = sub.add_parser("launch")
+    s_l.add_argument("name_or_path")
     sub.add_parser("close")
-    s_raw = sub.add_parser("raw"); s_raw.add_argument("command")
+    s_raw = sub.add_parser("raw")
+    s_raw.add_argument("command")
     args = p.parse_args()
 
     with FlipperBridge(args.port) as fb:

@@ -10,6 +10,7 @@ laufende App und die installierte App-Landschaft (pro Kategorie).
 
 Auf dem Pi: -p /dev/ttyACM0
 """
+
 import argparse
 import os
 import re
@@ -19,11 +20,23 @@ import time
 
 # flipperbridge aus dem Nachbarordner importierbar machen
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "flipperbridge"))
-from flipperbridge import FlipperBridge  # noqa: E402
+from flipperbridge import FlipperBridge
 
 APP_ROOT = "/ext/apps"
-CATS = ["Sub-GHz", "NFC", "RFID", "Infrared", "GPIO", "iButton",
-        "USB", "Bluetooth", "Games", "Media", "Tools", "Scripts"]
+CATS = [
+    "Sub-GHz",
+    "NFC",
+    "RFID",
+    "Infrared",
+    "GPIO",
+    "iButton",
+    "USB",
+    "Bluetooth",
+    "Games",
+    "Media",
+    "Tools",
+    "Scripts",
+]
 
 
 def _int(s):
@@ -59,13 +72,21 @@ def show_status(fb):
     total, free = storage_free(fb)
     running = fb.loader_info()
     print("== GERAET ==")
-    for k in ("hardware_name", "firmware_version", "firmware_api_major",
-              "firmware_api_minor", "firmware_branch", "radio_alive"):
+    for k in (
+        "hardware_name",
+        "firmware_version",
+        "firmware_api_major",
+        "firmware_api_minor",
+        "firmware_branch",
+        "radio_alive",
+    ):
         if k in info:
             print(f"  {k:22}: {info[k]}")
     if total:
         used_pct = 100 * (total - free) / total
-        print(f"  {'sd_card_kib':22}: {free} frei / {total} total  ({used_pct:.1f}% belegt)")
+        print(
+            f"  {'sd_card_kib':22}: {free} frei / {total} total  ({used_pct:.1f}% belegt)"
+        )
     print(f"  {'running_app':22}: {running.strip() or 'Desktop'}")
 
 
@@ -90,7 +111,7 @@ def pull_captures(fb, src, dest, max_size, limit):
         if size > max_size:
             skipped += 1
             continue
-        rel = full[len(src):].lstrip("/")
+        rel = full[len(src) :].lstrip("/")
         local = os.path.join(dest, rel.replace("/", os.sep))
         os.makedirs(os.path.dirname(local) or ".", exist_ok=True)
         with open(local, "w", encoding="utf-8", newline="\n") as f:
@@ -100,7 +121,9 @@ def pull_captures(fb, src, dest, max_size, limit):
         if limit and n >= limit:
             break
     print(f"\nGezogen: {n} | uebersprungen (>{max_size}b): {skipped}")
-    print(f"-> vault-organizer laufen lassen: python ../vault-organizer/vault_organizer.py {dest}")
+    print(
+        f"-> vault-organizer laufen lassen: python ../vault-organizer/vault_organizer.py {dest}"
+    )
     return n
 
 
@@ -116,14 +139,20 @@ def live_monitor(fb, interval, count):
             sys.stdout.write("\033[2J\033[H")  # clear + home
             print("G4MEOVER PI-DECK - LIVE")
             print("=" * 40)
-            print(f"  {info.get('hardware_name','?')}  |  {info.get('firmware_version','?')}  "
-                  f"|  API {info.get('firmware_api_major','?')}.{info.get('firmware_api_minor','?')}")
-            print(f"  Radio : {info.get('radio_alive','?')}")
+            print(
+                f"  {info.get('hardware_name', '?')}  |  {info.get('firmware_version', '?')}  "
+                f"|  API {info.get('firmware_api_major', '?')}.{info.get('firmware_api_minor', '?')}"
+            )
+            print(f"  Radio : {info.get('radio_alive', '?')}")
             if total:
-                print(f"  SD    : {100*(total-free)/total:.1f}% belegt ({free} KiB frei)")
+                print(
+                    f"  SD    : {100 * (total - free) / total:.1f}% belegt ({free} KiB frei)"
+                )
             print(f"  App   : {running}")
-            print(f"  Apps  : {app_total} installiert  (GPIO {counts.get('GPIO',0)}, "
-                  f"Tools {counts.get('Tools',0)}, Sub-GHz {counts.get('Sub-GHz',0)})")
+            print(
+                f"  Apps  : {app_total} installiert  (GPIO {counts.get('GPIO', 0)}, "
+                f"Tools {counts.get('Tools', 0)}, Sub-GHz {counts.get('Sub-GHz', 0)})"
+            )
             print(f"\n  Refresh {interval}s | Ctrl-C beendet")
             sys.stdout.flush()
             i += 1
@@ -147,7 +176,9 @@ def main():
     sp = sub.add_parser("pull", help="Text-Captures Flipper->PC ziehen")
     sp.add_argument("src", help="Flipper-Ordner, z.B. /ext/subghz")
     sp.add_argument("dest", help="lokales Zielverzeichnis")
-    sp.add_argument("--max-size", type=int, default=16384, help="max. Dateigroesse (Bytes)")
+    sp.add_argument(
+        "--max-size", type=int, default=16384, help="max. Dateigroesse (Bytes)"
+    )
     sp.add_argument("--limit", type=int, default=0, help="max. Anzahl (0=alle)")
 
     rp = sub.add_parser("radio", help="SubGHz ueber die Flipper-CLI")
@@ -175,7 +206,9 @@ def main():
     with FlipperBridge(args.port) as fb:
         if cmd == "pull":
             print(f"PULL {args.src} -> {args.dest}")
-            pull_captures(fb, args.src.rstrip("/"), args.dest, args.max_size, args.limit)
+            pull_captures(
+                fb, args.src.rstrip("/"), args.dest, args.max_size, args.limit
+            )
             return
         if cmd == "live":
             live_monitor(fb, args.interval, args.count)
@@ -183,21 +216,41 @@ def main():
         if cmd == "sync":
             idx = os.path.join(args.dest, "_idx")
             print(f"SYNC {args.src} -> {args.dest}  (+ Index)")
-            n = pull_captures(fb, args.src.rstrip("/"), args.dest, args.max_size, args.limit)
+            n = pull_captures(
+                fb, args.src.rstrip("/"), args.dest, args.max_size, args.limit
+            )
             if n:
-                organizer = os.path.join(os.path.dirname(__file__), "..", "vault-organizer", "vault_organizer.py")
+                organizer = os.path.join(
+                    os.path.dirname(__file__),
+                    "..",
+                    "vault-organizer",
+                    "vault_organizer.py",
+                )
                 print("\n-- Index --")
-                subprocess.run([sys.executable, organizer, args.dest, "--out", idx], check=False)
+                subprocess.run(
+                    [sys.executable, organizer, args.dest, "--out", idx], check=False
+                )
             return
         if cmd == "radio":
             if args.rcmd == "rx":
-                print(f"RX-Monitor {args.freq} Hz, {args.seconds}s (dev {args.device}) ...")
-                print(fb.stream(f"subghz rx {args.freq} {args.device}", args.seconds).strip())
+                print(
+                    f"RX-Monitor {args.freq} Hz, {args.seconds}s (dev {args.device}) ..."
+                )
+                print(
+                    fb.stream(
+                        f"subghz rx {args.freq} {args.device}", args.seconds
+                    ).strip()
+                )
             elif args.rcmd == "decode":
                 print(fb.cmd(f'subghz decode_raw "{args.file}"', 12))
             elif args.rcmd == "tx":
                 print(f"TX von {args.file} x{args.repeat} (autorisiert) ...")
-                print(fb.cmd(f'subghz tx_from_file "{args.file}" {args.repeat} {args.device}', 15))
+                print(
+                    fb.cmd(
+                        f'subghz tx_from_file "{args.file}" {args.repeat} {args.device}',
+                        15,
+                    )
+                )
             return
         print("G4MEOVER PI-DECK COCKPIT")
         print("=" * 40)

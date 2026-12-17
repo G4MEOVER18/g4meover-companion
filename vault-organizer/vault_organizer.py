@@ -9,6 +9,7 @@ REIN LOKAL - lädt nichts hoch. Sensible Captures (z.B. B1.sub..B9.sub) bleiben,
 Aufruf:
   vault_organizer.py <root-ordner> [--out <ausgabe-verzeichnis>]
 """
+
 import argparse
 import csv
 import hashlib
@@ -37,7 +38,12 @@ def content_hash(text):
     lines = []
     for ln in text.splitlines():
         ln = ln.strip()
-        if not ln or ln.startswith("#") or ln.startswith("Filetype") or ln.startswith("Version"):
+        if (
+            not ln
+            or ln.startswith("#")
+            or ln.startswith("Filetype")
+            or ln.startswith("Version")
+        ):
             continue
         lines.append(ln)
     return hashlib.sha1("\n".join(lines).encode("utf-8", "replace")).hexdigest()
@@ -78,10 +84,15 @@ def scan(root):
             h = content_hash(text)
             meta = parse_meta(p, text)
             rel = os.path.relpath(p, root)
-            rows.append({
-                "file": rel, "type": meta["type"], "detail": meta["detail"],
-                "hash": h, "size": os.path.getsize(p),
-            })
+            rows.append(
+                {
+                    "file": rel,
+                    "type": meta["type"],
+                    "detail": meta["detail"],
+                    "hash": h,
+                    "size": os.path.getsize(p),
+                }
+            )
             by_hash[h].append(rel)
     return rows, by_hash
 
@@ -113,12 +124,10 @@ def main():
         f.write(f"- Einzigartig    : **{unique}**\n")
         f.write(f"- Duplikate      : **{dup_files}** (redundante Kopien)\n\n")
         f.write("## Nach Typ\n\n")
-        for t, n in type_counts.most_common():
-            f.write(f"- `.{t}`: {n}\n")
+        f.writelines(f"- `.{t}`: {n}\n" for t, n in type_counts.most_common())
         if dupes:
             f.write("\n## Duplikat-Gruppen (gleicher Inhalt)\n\n")
-            for h, fs in sorted(dupes.items(), key=lambda x: -len(x[1])):
-                f.write(f"- `{h[:10]}` ({len(fs)}x): {', '.join(fs)}\n")
+            f.writelines(f"- `{h[:10]}` ({len(fs)}x): {', '.join(fs)}\n" for h, fs in sorted(dupes.items(), key=lambda x: -len(x[1])))
 
     print(f"Dateien: {len(rows)} | einzigartig: {unique} | Duplikate: {dup_files}")
     for t, n in type_counts.most_common():

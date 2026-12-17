@@ -9,6 +9,7 @@ Subcommands:
   validate  Tracks strukturell pruefen (Sentinels, Zeichensatz, Felder) + LRC zeigen
   info      Felder einer .mag auslesen (PAN, Name, Expiry, Service-Code)
 """
+
 import argparse
 import re
 import sys
@@ -31,7 +32,7 @@ def _t2_lrc(data_chars):
     vals = [ord(c) - ord("0") for c in data_chars]
     lrc = 0
     for v in vals:
-        lrc ^= (v & 0x0F)  # spaltenweise even-Paritaet ueber 4 Datenbits
+        lrc ^= v & 0x0F  # spaltenweise even-Paritaet ueber 4 Datenbits
     return chr(lrc + ord("0"))
 
 
@@ -39,7 +40,7 @@ def _t1_lrc(data_chars):
     """LRC fuer 7-bit-Track 1 (6 Datenbits), ueber die Zeichen ab '%'..'?'."""
     lrc = 0
     for c in data_chars:
-        lrc ^= ((ord(c) - 0x20) & 0x3F)
+        lrc ^= (ord(c) - 0x20) & 0x3F
     return chr(lrc + 0x20)
 
 
@@ -143,7 +144,7 @@ def cmd_validate(args):
         errs = checks[n]
         lrc = ""
         if tracks[n]:
-            lrc = f"  LRC={_t1_lrc(tracks[n]) if n==1 else _t2_lrc(tracks[n])!r}"
+            lrc = f"  LRC={_t1_lrc(tracks[n]) if n == 1 else _t2_lrc(tracks[n])!r}"
         real_errs = [e for e in errs if not e.startswith("(")]
         status = "OK" if not real_errs else "FEHLER"
         if real_errs:
@@ -178,8 +179,11 @@ def cmd_info(args):
 
 
 def main():
-    p = argparse.ArgumentParser(prog="magtool", description=__doc__,
-                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        prog="magtool",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     sub = p.add_subparsers(dest="cmd", required=True)
 
     b = sub.add_parser("build", help=".mag erzeugen")

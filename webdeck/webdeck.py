@@ -10,6 +10,7 @@ bedient: Geraete-/SD-/Radio-Status, App-Landschaft, SubGHz rx/tx.
 
 Ein Serieller Port -> Anfragen werden serialisiert (Lock). Fuer Einzelnutzer gedacht.
 """
+
 import argparse
 import datetime
 import html
@@ -22,10 +23,12 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "flipperbridge"))
-from flipperbridge import FlipperBridge  # noqa: E402
+from flipperbridge import FlipperBridge
 
 # vault-organizer (Ordnername mit Bindestrich -> per Pfad laden) fuer scan()
-_vo_path = os.path.join(os.path.dirname(__file__), "..", "vault-organizer", "vault_organizer.py")
+_vo_path = os.path.join(
+    os.path.dirname(__file__), "..", "vault-organizer", "vault_organizer.py"
+)
 _vo_spec = importlib.util.spec_from_file_location("vault_organizer", _vo_path)
 vorg = importlib.util.module_from_spec(_vo_spec)
 _vo_spec.loader.exec_module(vorg)
@@ -33,8 +36,19 @@ _vo_spec.loader.exec_module(vorg)
 CAPTURES_DIR = "./captures"
 CAPTURE_EXTS = (".sub", ".nfc", ".rfid", ".ir")
 
-CATS = ["Sub-GHz", "NFC", "RFID", "Infrared", "GPIO", "iButton",
-        "USB", "Bluetooth", "Games", "Media", "Tools"]
+CATS = [
+    "Sub-GHz",
+    "NFC",
+    "RFID",
+    "Infrared",
+    "GPIO",
+    "iButton",
+    "USB",
+    "Bluetooth",
+    "Games",
+    "Media",
+    "Tools",
+]
 
 _bridge = None
 _lock = threading.Lock()
@@ -60,9 +74,10 @@ def api_status():
     return {
         "name": info.get("hardware_name", "?"),
         "firmware": info.get("firmware_version", "?"),
-        "api": f"{info.get('firmware_api_major','?')}.{info.get('firmware_api_minor','?')}",
+        "api": f"{info.get('firmware_api_major', '?')}.{info.get('firmware_api_minor', '?')}",
         "radio": info.get("radio_alive", "?"),
-        "sd_total": total, "sd_free": free,
+        "sd_total": total,
+        "sd_free": free,
         "sd_pct": round(100 * (total - free) / total, 1) if total else 0,
         "running": running,
     }
@@ -104,8 +119,13 @@ def api_captures():
     counts = {}
     for r in rows:
         counts[r["type"]] = counts.get(r["type"], 0) + 1
-    return {"rows": rows, "total": len(rows), "unique": len(by_hash),
-            "dupes": dupes, "counts": counts}
+    return {
+        "rows": rows,
+        "total": len(rows),
+        "unique": len(by_hash),
+        "dupes": dupes,
+        "counts": counts,
+    }
 
 
 def report_html(generated):
@@ -118,15 +138,22 @@ def report_html(generated):
     def esc(s):
         return html.escape(str(s or ""))
 
-    types = "".join(f"<li><code>.{esc(t)}</code>: {n}</li>" for t, n in
-                    sorted(d["counts"].items(), key=lambda x: -x[1]))
+    types = "".join(
+        f"<li><code>.{esc(t)}</code>: {n}</li>"
+        for t, n in sorted(d["counts"].items(), key=lambda x: -x[1])
+    )
     trs = "".join(
         f"<tr><td>{esc(r['file'])}</td><td>{esc(r['type'])}</td>"
         f"<td>{esc(r['detail'])}</td><td class=h>{esc(r['hash'][:10])}</td></tr>"
-        for r in rows)
-    dups = "".join(
-        f"<li><code>{esc(h[:10])}</code> ({len(v)}x): {esc(', '.join(v))}</li>"
-        for h, v in sorted(dup_groups.items(), key=lambda x: -len(x[1]))) or "<li>keine</li>"
+        for r in rows
+    )
+    dups = (
+        "".join(
+            f"<li><code>{esc(h[:10])}</code> ({len(v)}x): {esc(', '.join(v))}</li>"
+            for h, v in sorted(dup_groups.items(), key=lambda x: -len(x[1]))
+        )
+        or "<li>keine</li>"
+    )
 
     return f"""<!doctype html><html lang=de><head><meta charset=utf-8>
 <title>G4MEOVER Capture-Report</title><style>
@@ -143,11 +170,11 @@ small{{color:#888}} @media print{{h1{{color:#000}}}}
 <h1>&#9760; G4MEOVER Capture-Report</h1>
 <small>Erstellt: {esc(generated)} &middot; Quelle: {esc(CAPTURES_DIR)}</small>
 <div class=sum style=margin-top:16px>
- <div><b>{d['total']}</b>Dateien</div><div><b>{d['unique']}</b>einzigartig</div>
- <div><b>{d['dupes']}</b>Duplikate</div></div>
+ <div><b>{d["total"]}</b>Dateien</div><div><b>{d["unique"]}</b>einzigartig</div>
+ <div><b>{d["dupes"]}</b>Duplikate</div></div>
 <h2>Nach Typ</h2><ul>{types}</ul>
 <h2>Duplikat-Gruppen</h2><ul>{dups}</ul>
-<h2>Alle Captures ({d['total']})</h2>
+<h2>Alle Captures ({d["total"]})</h2>
 <table><tr><th>Datei</th><th>Typ</th><th>Detail</th><th>Hash</th></tr>{trs}</table>
 </body></html>"""
 
@@ -162,7 +189,7 @@ def api_sync(src, max_size, limit):
             if size > max_size:
                 skipped += 1
                 continue
-            rel = full[len(src.rstrip("/")):].lstrip("/")
+            rel = full[len(src.rstrip("/")) :].lstrip("/")
             local = os.path.join(CAPTURES_DIR, rel.replace("/", os.sep))
             os.makedirs(os.path.dirname(local) or ".", exist_ok=True)
             with open(local, "w", encoding="utf-8", newline="\n") as f:
@@ -304,15 +331,38 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length) or b"{}")
             if self.path == "/api/radio/rx":
-                return self._send(200, json.dumps(api_radio_rx(
-                    int(body["freq"]), int(body.get("seconds", 6)), int(body.get("device", 0)))))
+                return self._send(
+                    200,
+                    json.dumps(
+                        api_radio_rx(
+                            int(body["freq"]),
+                            int(body.get("seconds", 6)),
+                            int(body.get("device", 0)),
+                        )
+                    ),
+                )
             if self.path == "/api/radio/tx":
-                return self._send(200, json.dumps(api_radio_tx(
-                    body["path"], int(body.get("repeat", 1)), int(body.get("device", 0)))))
+                return self._send(
+                    200,
+                    json.dumps(
+                        api_radio_tx(
+                            body["path"],
+                            int(body.get("repeat", 1)),
+                            int(body.get("device", 0)),
+                        )
+                    ),
+                )
             if self.path == "/api/sync":
-                return self._send(200, json.dumps(api_sync(
-                    body.get("src", "/ext/subghz"),
-                    int(body.get("max_size", 16384)), int(body.get("limit", 0)))))
+                return self._send(
+                    200,
+                    json.dumps(
+                        api_sync(
+                            body.get("src", "/ext/subghz"),
+                            int(body.get("max_size", 16384)),
+                            int(body.get("limit", 0)),
+                        )
+                    ),
+                )
             self._send(404, json.dumps({"error": "not found"}))
         except Exception as e:
             self._send(500, json.dumps({"error": str(e)}))
@@ -321,16 +371,24 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     global _bridge
     ap = argparse.ArgumentParser(description="G4MEOVER Web-Deck")
-    ap.add_argument("-p", "--port-serial", required=True, dest="serial", help="COM3 / /dev/ttyACM0")
+    ap.add_argument(
+        "-p", "--port-serial", required=True, dest="serial", help="COM3 / /dev/ttyACM0"
+    )
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080)
-    ap.add_argument("--captures", default="./captures", help="lokaler Captures-Ordner (Browser-Index)")
+    ap.add_argument(
+        "--captures",
+        default="./captures",
+        help="lokaler Captures-Ordner (Browser-Index)",
+    )
     args = ap.parse_args()
 
     global CAPTURES_DIR
     CAPTURES_DIR = args.captures
     _bridge = FlipperBridge(args.serial)
-    print(f"G4MEOVER Web-Deck -> http://{args.host}:{args.port}  (Flipper @ {args.serial})")
+    print(
+        f"G4MEOVER Web-Deck -> http://{args.host}:{args.port}  (Flipper @ {args.serial})"
+    )
     srv = HTTPServer((args.host, args.port), Handler)
     try:
         srv.serve_forever()
