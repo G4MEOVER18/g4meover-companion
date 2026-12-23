@@ -1,8 +1,12 @@
 # G4MEOVER Companion Tools
 
+> ***Every Operator Needs a Shadow.***
+
 PC-Begleitwerkzeuge für das G4MEOVER-Flipper-Ökosystem. Reine Test-/Forschungswerkzeuge für eigene Geräte / autorisierte Tests.
 
 ## Tools
+
+> *The System at Your Side.*
 
 ### magtool (`magtool/magtool.py`)
 Baut, validiert und liest `.mag`-Dateien für die G4MEOVER-MagSpoof-App — ohne Hardware.
@@ -65,3 +69,7 @@ Live getestet: Status, Apps, Radio, Sync+Captures-Index.
 
 ## Rahmen
 Alles defensiv / autorisiert. Keine fremden Kartendaten oder echten Zugangsdaten im Repo.
+
+---
+
+<p align="center"><em>Never Operate Alone.</em></p>
